@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitfolge zu Pixelbild</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 700px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  label { display: block; margin-top: 1rem; font-weight: 600; }
+  input[type=number], textarea { width: 100%; padding: .5rem; font-size: 1rem; box-sizing: border-box; }
+  textarea { font-family: monospace; min-height: 100px; }
+  .row { display: flex; gap: 1rem; }
+  .row > div { flex: 1; }
+  .opt label { display: inline; font-weight: normal; margin-right: 1rem; }
+  button { margin-top: 1rem; padding: .6rem 1.2rem; font-size: 1rem; cursor: pointer; }
+  #msg { margin-top: 1rem; color: #b00020; min-height: 1.2em; }
+  canvas { margin-top: 1rem; border: 1px solid #888; image-rendering: pixelated; max-width: 100%; }
+</style>
+</head>
+<body>
+<h1>Bitfolge zu Pixelbild</h1>
+
+<div class="row">
+  <div><label for="cols">Spalten</label><input type="number" id="cols" min="1" value="8"></div>
+  <div><label for="rows">Zeilen</label><input type="number" id="rows" min="1" value="8"></div>
+</div>
+
+<label for="bits">Bitfolge</label>
+<textarea id="bits" placeholder="z. B. 0110100110010110...">0001100000111100011111101111111111111111011111100011110000011000</textarea>
+
+<label>Welcher Wert ist weiß?</label>
+<div class="opt">
+  <label><input type="radio" name="white" value="1" checked> 1 = weiß, 0 = schwarz</label>
+  <label><input type="radio" name="white" value="0"> 0 = weiß, 1 = schwarz</label>
+</div>
+
+<button id="go">Bild erzeugen</button>
+<button id="dl">Als PNG speichern</button>
+<div id="msg"></div>
+<canvas id="cv" width="0" height="0"></canvas>
+
+<script>
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+
+function draw() {
+  const msg = $("msg");
+  msg.textContent = "";
+  const cols = parseInt($("cols").value), rows = parseInt($("rows").value);
+  if (!(cols > 0 && rows > 0)) { msg.textContent = "Bitte gültige Zahlen für Spalten und Zeilen eingeben."; return; }
+  const raw = $("bits").value;
+  if (/[^01\s,;]/.test(raw)) { msg.textContent = "Die Bitfolge darf nur 0 und 1 enthalten."; return; }
+  const bits = raw.replace(/[^01]/g, "");
+  const total = cols * rows;
+  if (bits.length !== total) {
+    msg.textContent = `Hinweis: ${bits.length} Bits eingegeben, benötigt werden ${total}. ` +
+      (bits.length < total ? "Fehlende Pixel werden grau dargestellt." : "Überschüssige Bits werden ignoriert.");
+  }
+  const white = document.querySelector('input[name=white]:checked').value;
+  const size = Math.max(1, Math.floor(Math.min(600 / cols, 600 / rows)));
+  cv.width = cols * size; cv.height = rows * size;
+  for (let i = 0; i < total; i++) {
+    const x = i % cols, y = Math.floor(i / cols);
+    const b = bits[i];
+    ctx.fillStyle = b === undefined ? "#bbb" : (b === white ? "#fff" : "#000");
+    ctx.fillRect(x * size, y * size, size, size);
+  }
+}
+$("go").onclick = draw;
+$("dl").onclick = () => {
+  if (!cv.width) return;
+  const a = document.createElement("a");
+  a.download = "pixelbild.png"; a.href = cv.toDataURL("image/png"); a.click();
+};
+draw();
+</script>
+</body>
+</html>
